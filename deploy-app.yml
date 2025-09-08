@@ -1,0 +1,75 @@
+- name: Deploy React + Python CRUD app with Docker
+  hosts: local
+  become: yes
+
+  tasks:
+
+    # -------------------------------
+    # 1. Install required system packages
+    # -------------------------------
+    - name: Install required packages
+      apt:
+        name:
+          - apt-transport-https
+          - ca-certificates
+          - curl
+          - software-properties-common
+          - gnupg
+        state: present
+        update_cache: yes
+
+    # -------------------------------
+    # 2. Add Docker GPG key
+    # -------------------------------
+    - name: Add Docker GPG key
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        dest: /etc/apt/keyrings/docker.gpg
+        mode: '0644'
+
+    # -------------------------------
+    # 3. Add Docker repository (jammy)
+    # -------------------------------
+    - name: Add Docker repository (jammy)
+      ansible.builtin.apt_repository:
+        repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu jammy stable"
+        state: present
+        filename: docker
+
+    # -------------------------------
+    # 4. Update apt cache
+    # -------------------------------
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+
+    # -------------------------------
+    # 5. Install Docker & Docker Compose
+    # -------------------------------
+    - name: Install Docker & Docker Compose
+      apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-compose-plugin
+        state: present
+        update_cache: yes
+
+    # -------------------------------
+    # 6. Ensure Docker service is running
+    # -------------------------------
+    - name: Ensure Docker service is running
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    # -------------------------------
+    # 7. Deploy React + Python app using docker-compose
+    # -------------------------------
+    - name: Deploy React + Python app with docker-compose
+      community.docker.docker_compose:
+        project_src: /project/crud-app
+        state: present
+
